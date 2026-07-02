@@ -486,3 +486,95 @@ body.build-mode #build-hint { display: block; }
   .char-card { width: 200px; }
   .howto-grid { grid-template-columns: 1fr; }
 }
+
+/* ============ TOUCH CONTROLS (iPad / phones) ============ */
+html, body { overscroll-behavior: none; -webkit-touch-callout: none; }
+* { touch-action: manipulation; }
+.tz, .stick-base, .inv-slot { touch-action: none; }
+
+/* clickable HUD controls (desktop QoL + touch buttons) */
+.hotslot, .ability-slot, .build-slot { pointer-events: auto; cursor: pointer; }
+
+/* twin-stick zones: left = move, right = aim */
+.tz { position: fixed; top: 0; bottom: 0; width: 50%; z-index: 45; pointer-events: none; }
+#tz-left { left: 0; }
+#tz-right { right: 0; }
+body.touch-mode.playing .tz { pointer-events: auto; }
+body.menu-open .tz { pointer-events: none !important; }
+
+.stick-base {
+  position: fixed; width: 150px; height: 150px; border-radius: 50%;
+  border: 2px solid rgba(77, 232, 255, 0.35);
+  background: rgba(10, 16, 26, 0.35);
+  transform: translate(-50%, -50%);
+  pointer-events: none; z-index: 46; display: none;
+}
+.stick-base.active { display: block; }
+.stick-base.stick-aim { border-color: rgba(255, 157, 92, 0.45); }
+.stick-knob {
+  position: absolute; left: 50%; top: 50%;
+  width: 62px; height: 62px; border-radius: 50%;
+  background: rgba(77, 232, 255, 0.4);
+  box-shadow: 0 0 18px rgba(77, 232, 255, 0.35);
+  transform: translate(-50%, -50%);
+}
+.stick-aim .stick-knob {
+  background: rgba(255, 157, 92, 0.42);
+  box-shadow: 0 0 18px rgba(255, 157, 92, 0.35);
+}
+
+/* on-screen buttons */
+.touch-btn {
+  position: relative; width: 58px; height: 58px; border-radius: 16px;
+  background: var(--panel-bg); border: 1px solid var(--panel-border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; pointer-events: auto; cursor: pointer;
+}
+.touch-btn:active { background: rgba(77, 232, 255, 0.22); transform: scale(0.94); }
+.touch-btn .tb-count {
+  position: absolute; bottom: 2px; right: 6px;
+  font-size: 11px; font-weight: 800; color: var(--ui-gold); text-shadow: 0 1px 2px #000;
+}
+.touch-ui { display: none; position: fixed; z-index: 56; gap: 10px; }
+body.touch-mode.playing .touch-ui { display: flex; }
+body.menu-open .touch-ui { display: none !important; }
+#touch-pause-wrap { top: calc(14px + env(safe-area-inset-top, 0px)); right: 196px; }
+#touch-utility {
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  bottom: 132px; flex-direction: column;
+}
+#touch-build-actions {
+  bottom: 212px; left: 50%; transform: translateX(-50%);
+  display: none !important;
+}
+body.touch-mode.playing.build-mode #touch-build-actions { display: flex !important; }
+#touch-build-actions .touch-btn:first-child { border-color: var(--ui-green); color: var(--ui-green); }
+
+/* touch mode: hide keyboard hints, restore cursor, enlarge tap targets */
+body.touch-mode .hint-chip,
+body.touch-mode .ws-key,
+body.touch-mode .ab-key,
+body.touch-mode .bs-key,
+body.touch-mode #build-hint { display: none; }
+body.touch-mode #crosshair { display: none !important; }
+body.touch-mode.playing { cursor: auto; }
+body.touch-mode #hud-wave { pointer-events: auto; cursor: pointer; }
+body.touch-mode .hotslot { width: 72px; height: 72px; }
+body.touch-mode .ability-slot { width: 74px; height: 74px; }
+body.touch-mode .ability-slot.small { width: 60px; height: 60px; }
+
+/* pointer-based inventory drag ghost */
+.inv-drag-ghost {
+  position: fixed; font-size: 32px;
+  transform: translate(-50%, -50%);
+  pointer-events: none; z-index: 300;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
+}
+
+/* safe areas (notched / rounded-corner devices) */
+#hud-resources { top: calc(14px + env(safe-area-inset-top, 0px)); left: calc(16px + env(safe-area-inset-left, 0px)); }
+#hud-wave { top: calc(14px + env(safe-area-inset-top, 0px)); }
+#hud-minimap { top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); }
+#hud-vitals { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: calc(16px + env(safe-area-inset-left, 0px)); }
+#hud-hotbar { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+#hud-abilities { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); }

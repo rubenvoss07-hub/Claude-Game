@@ -400,6 +400,15 @@ export class BuildManager {
     this.gridHelper.visible = true;
     document.body.classList.add('build-mode');
     this._makeGhost();
+    // on touch, start the ghost just ahead of the player instead of a stale cursor point
+    if (this.game.touch?.enabled) {
+      const p = this.game.player.mesh.position;
+      const d = this.game.player.getAimDir();
+      const seed = new THREE.Vector3(p.x + d.x * 4, 0, p.z + d.z * 4);
+      this.game.input.mouseWorld.copy(seed);
+      seed.project(this.game.camera);
+      this.game.input.ndc.set(seed.x, seed.y);
+    }
     this.game.hud.refreshBuildBar();
     this.game.audio.uiClick();
   }

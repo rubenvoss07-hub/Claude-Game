@@ -17,6 +17,7 @@ import { Leveling } from './leveling.js';
 import { WaveManager } from './waves.js';
 import { HUD } from './hud.js';
 import { InputManager } from './input.js';
+import { TouchControls } from './touch.js';
 import { damp, randRange, dist2D } from './utils.js';
 
 const CAM_OFFSET = new THREE.Vector3(0, 27.5, 15);
@@ -74,6 +75,8 @@ export class Game {
     this.waves = new WaveManager(this);
     this.hud = new HUD(this);
     this.input = new InputManager(this);
+    this.touch = new TouchControls(this);
+    this.input.touch = this.touch;
 
     // camera state
     this.camTarget = new THREE.Vector3();
@@ -330,6 +333,7 @@ export class Game {
   update(dt) {
     this.time += dt;
     this.input.updateMouseWorld(this.camera);
+    this.touch.update(dt);
 
     this.waves.update(dt);
     this.player.update(dt);
@@ -363,9 +367,15 @@ export class Game {
 
   _updateCamera(dt) {
     const p = this.player.mesh.position;
-    // lean slightly toward the cursor
-    const leanX = ((this.input.mouseX / window.innerWidth) - 0.5) * 6;
-    const leanZ = ((this.input.mouseY / window.innerHeight) - 0.5) * 6;
+    // lean slightly toward the cursor (or aim stick on touch)
+    let leanX, leanZ;
+    if (this.touch.enabled) {
+      leanX = this.touch.aimActive ? this.touch.aimVec.x * 5 : 0;
+      leanZ = this.touch.aimActive ? this.touch.aimVec.z * 5 : 0;
+    } else {
+      leanX = ((this.input.mouseX / window.innerWidth) - 0.5) * 6;
+      leanZ = ((this.input.mouseY / window.innerHeight) - 0.5) * 6;
+    }
     const k = damp(5, dt);
     this.camTarget.x += (p.x + leanX - this.camTarget.x) * k;
     this.camTarget.y += (p.y - this.camTarget.y) * k;
@@ -391,6 +401,7 @@ export class Game {
 
   dispose() {
     this.input.dispose();
+    this.touch.dispose();
     this.hud.dispose();
     for (const e of this.enemies) { e.die(); e.dispose(); }
     for (const p of this.projectiles) p.dispose();

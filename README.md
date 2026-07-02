@@ -40,6 +40,24 @@ Everything is vendored — no install, no internet needed.
 | `N` | Start next wave early (scrap bonus) |
 | `Esc` | Pause |
 
+### 📱 Touch controls (iPad / tablets / phones)
+
+Touch controls activate automatically on touch devices (or force them in Settings):
+
+| Input | Action |
+|---|---|
+| Left half of screen | Virtual movement stick (appears under your thumb) |
+| Right half of screen | Aim stick — push past ~40% deflection to fire (aim assist optional) |
+| Tap hotbar / ability / dash slots | Switch weapon, cast Q/E, dash |
+| 🔨 / 🎒 buttons | Build mode / inventory |
+| 🩹 / 🧨 buttons | Quick-use medkit / grenade |
+| Build mode | Drag on the right half to position, then ✓ place · ⟳ rotate · 💰 sell · ✕ exit |
+| Tap the wave panel | Start the next wave early |
+| ⏸ button | Pause |
+
+For the best iPad experience, use **Add to Home Screen** in Safari — the game
+then runs fullscreen without browser chrome.
+
 ## ✨ Features
 
 - **True 3D** — angled top-down camera, dynamic shadows, ACES tone mapping,

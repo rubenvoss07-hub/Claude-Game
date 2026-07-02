@@ -8,11 +8,16 @@ import { loadSave, writeSave } from './utils.js';
 
 class App {
   constructor() {
+    this.isTouchDevice = window.matchMedia('(pointer: coarse)').matches
+      || navigator.maxTouchPoints > 0
+      || 'ontouchstart' in window;
+
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // mobile GPUs: cap the pixel ratio a bit lower to keep the frame rate up
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.isTouchDevice ? 1.5 : 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -22,7 +27,8 @@ class App {
 
     this.save = loadSave();
     this.settings = Object.assign(
-      { volume: 0.55, shadows: true, bloom: true, shake: true },
+      // touchControls: null = auto-detect; aimAssist only applies to touch aiming
+      { volume: 0.55, shadows: true, bloom: true, shake: true, touchControls: null, aimAssist: true },
       this.save.settings);
 
     this.audio = new AudioManager();
@@ -106,6 +112,15 @@ class App {
 
   applyBloom(on) {
     if (this.game) this.game.bloomPass.enabled = on;
+  }
+
+  get touchEnabled() {
+    const t = this.settings.touchControls;
+    return t == null ? this.isTouchDevice : !!t;
+  }
+
+  applyTouchMode() {
+    if (this.game) this.game.touch.setEnabled(this.touchEnabled);
   }
 }
 

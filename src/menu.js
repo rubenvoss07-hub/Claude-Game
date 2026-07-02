@@ -138,6 +138,10 @@ export class MenuManager {
       'Spend scrap on walls, turrets and traps between waves — funnel enemies into kill zones. ' +
       'Level up to unlock new weapons (SMG lv2 · Shotgun lv3 · Rail Carbine lv5 · Rockets lv7) and draft powerful perks. ' +
       'If your HP or the core hits zero, the run ends.');
+    el('div', 'howto-tip', s,
+      '📱 <b>Touch / iPad:</b> left half of the screen is a movement stick, right half aims ' +
+      '(push further to fire — aim assist helps). Tap the on-screen buttons for dash, abilities, ' +
+      'weapons, building and items. In build mode, drag on the right to position, then tap ✓ to place.');
     this._btn(s, 'BACK', () => this.showMain());
   }
 
@@ -175,6 +179,21 @@ export class MenuManager {
     mkToggle('SHADOWS', 'shadows', (on) => this.app.applyShadows(on));
     mkToggle('BLOOM GLOW', 'bloom', (on) => this.app.applyBloom(on));
     mkToggle('SCREEN SHAKE', 'shake');
+
+    // touch controls default to auto-detection; toggling forces on/off
+    const touchRow = el('div', 'settings-row', s);
+    el('span', '', touchRow, 'TOUCH CONTROLS');
+    const tb = el('button', 'toggle-btn' + (this.app.touchEnabled ? ' on' : ''), touchRow,
+      this.app.touchEnabled ? 'ON' : 'OFF');
+    tb.addEventListener('click', () => {
+      st.touchControls = !this.app.touchEnabled;
+      tb.classList.toggle('on', this.app.touchEnabled);
+      tb.textContent = this.app.touchEnabled ? 'ON' : 'OFF';
+      this.app.audio.uiClick();
+      this.app.persistSettings();
+      this.app.applyTouchMode();
+    });
+    mkToggle('AIM ASSIST (TOUCH)', 'aimAssist');
 
     this._btn(s, 'BACK', () => {
       if (from === 'pause') this.showPause();
@@ -250,42 +269,20 @@ export class MenuManager {
       for (let i = 0; i < SLOT_COUNT; i++) {
         const slot = game.inventory.slots[i];
         const cell = el('div', 'inv-slot' + (slot ? '' : ' empty'), grid);
+        cell.dataset.idx = String(i);
         if (slot) {
           const def = ITEM_DEFS[slot.id];
           cell.textContent = def.icon;
           el('div', 'inv-count', cell, String(slot.count));
-          cell.draggable = true;
-          cell.addEventListener('dragstart', (e) => {
-            e.dataTransfer.setData('text/plain', String(i));
-            e.dataTransfer.effectAllowed = 'move';
-          });
-          cell.addEventListener('click', () => {
-            this._invSelected = i;
-            renderDetail();
-            this.app.audio.uiClick();
-          });
+          // pointer-based drag works with both mouse and touch
+          cell.addEventListener('pointerdown', (e) =>
+            this._beginItemDrag(e, i, grid, renderGrid, renderDetail));
           cell.addEventListener('dblclick', () => {
             game.inventory.useSlot(i);
             renderGrid();
             renderDetail();
           });
         }
-        cell.addEventListener('dragover', (e) => {
-          e.preventDefault();
-          cell.classList.add('drag-over');
-        });
-        cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
-        cell.addEventListener('drop', (e) => {
-          e.preventDefault();
-          cell.classList.remove('drag-over');
-          const from = parseInt(e.dataTransfer.getData('text/plain'), 10);
-          if (!Number.isNaN(from)) {
-            game.inventory.move(from, i);
-            this._invSelected = i;
-            renderGrid();
-            renderDetail();
-          }
-        });
       }
     };
 
@@ -300,6 +297,50 @@ export class MenuManager {
     renderGrid();
     renderDetail();
     this._btn(s, 'CLOSE', () => game.toggleInventory());
+  }
+
+  // drag an inventory stack with any pointer type; a short press is a tap-select
+  _beginItemDrag(e, from, grid, renderGrid, renderDetail) {
+    e.preventDefault();
+    const game = this.app.game;
+    const item = game.inventory.slots[from];
+    if (!item) return;
+    const startX = e.clientX, startY = e.clientY;
+    let ghost = null;
+    let over = null;
+    const move = (ev) => {
+      const dx = ev.clientX - startX, dy = ev.clientY - startY;
+      if (!ghost && dx * dx + dy * dy > 100) {
+        ghost = el('div', 'inv-drag-ghost', document.body, ITEM_DEFS[item.id].icon);
+      }
+      if (ghost) {
+        ghost.style.left = ev.clientX + 'px';
+        ghost.style.top = ev.clientY + 'px';
+        const target = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.inv-slot');
+        for (const c of grid.children) c.classList.toggle('drag-over', c === target);
+        over = target ? parseInt(target.dataset.idx, 10) : null;
+      }
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      if (ghost) {
+        ghost.remove();
+        if (over !== null && over !== from) {
+          game.inventory.move(from, over);
+          this._invSelected = over;
+        }
+      } else {
+        this._invSelected = from; // no drag happened: treat as select
+        this.app.audio.uiClick();
+      }
+      renderGrid();
+      renderDetail();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   }
 
   // ---------------- game over ----------------

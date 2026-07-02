@@ -4,6 +4,7 @@ import * as THREE from 'three';
 export class InputManager {
   constructor(game) {
     this.game = game;
+    this.touch = null; // TouchControls, wired up by Game after construction
     this.keys = new Set();
     this.mouseDown = false;
     this.rightDown = false;
@@ -25,6 +26,8 @@ export class InputManager {
     };
     this._onKeyUp = (e) => this.keys.delete(e.code);
     this._onMouseMove = (e) => {
+      // in touch mode the sticks own aiming; ignore synthetic mouse moves
+      if (this.touchActive) return;
       this.mouseX = e.clientX;
       this.mouseY = e.clientY;
       this.ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
@@ -32,8 +35,10 @@ export class InputManager {
       this._crosshair.style.top = e.clientY + 'px';
     };
     this._onMouseDown = (e) => {
-      // ignore clicks on menu overlays
+      // ignore clicks on menu overlays, HUD buttons and touch UI
       if (e.target.closest('#menu-root')) return;
+      if (this.touchActive) return;
+      if (e.target.closest('#hud-root')) return;
       if (e.button === 0) this.mouseDown = true;
       if (e.button === 2) this.rightDown = true;
       this.game.onMouseDown(e.button);
@@ -61,6 +66,30 @@ export class InputManager {
   }
 
   key(code) { return this.keys.has(code); }
+
+  get touchActive() { return !!(this.touch && this.touch.enabled); }
+
+  // unified movement input: keyboard (unit) + touch stick (analog), capped at 1
+  getMoveVector(out) {
+    out.set(0, 0, 0);
+    // camera looks toward -Z offset; screen-up equals world -Z
+    if (this.key('KeyW') || this.key('ArrowUp')) out.z -= 1;
+    if (this.key('KeyS') || this.key('ArrowDown')) out.z += 1;
+    if (this.key('KeyA') || this.key('ArrowLeft')) out.x -= 1;
+    if (this.key('KeyD') || this.key('ArrowRight')) out.x += 1;
+    if (this.touchActive && this.touch.moveActive) {
+      out.x += this.touch.moveVec.x;
+      out.z += this.touch.moveVec.z;
+    }
+    const l = out.length();
+    if (l > 1) out.multiplyScalar(1 / l);
+    return out;
+  }
+
+  // unified fire input: mouse button or deflected aim stick
+  isFiring() {
+    return this.mouseDown || (this.touchActive && this.touch.firing);
+  }
 
   // recompute the mouse's position on the ground plane
   updateMouseWorld(camera) {

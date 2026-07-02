@@ -35,9 +35,14 @@ export class HUD {
       '<b>B</b> build &nbsp;·&nbsp; <b>Tab</b> inventory &nbsp;·&nbsp; <b>N</b> next wave');
     this.quickChip = el('div', 'hint-chip', res, '');
 
-    // top-center wave panel
+    // top-center wave panel (tappable on touch to start the next wave early)
     const wave = el('div', 'hud-corner hud-panel', r);
     wave.id = 'hud-wave';
+    wave.addEventListener('click', () => {
+      if (this.game.state === 'playing' && document.body.classList.contains('touch-mode')) {
+        this.game.waves.skipIntermission();
+      }
+    });
     this.waveTitle = el('div', '', wave, 'GET READY');
     this.waveTitle.id = 'wave-title';
     this.waveSub = el('div', '', wave, 'first wave incoming');
@@ -88,15 +93,25 @@ export class HUD {
       el('div', 'ws-icon', slot, w.icon);
       const ammo = el('div', 'ws-ammo', slot, '');
       const lock = el('div', 'ws-lock', slot, `🔒 lv${w.unlockLevel}`);
+      slot.addEventListener('click', () => {
+        if (this.game.state === 'playing') this.game.weapons.select(i);
+      });
       return { slot, ammo, lock };
     });
 
-    // bottom-right abilities
+    // bottom-right abilities (tappable)
     const ab = el('div', 'hud-corner', r);
     ab.id = 'hud-abilities';
     this.dashSlot = this._makeAbilitySlot(ab, '💨', 'SHIFT', true);
+    this.dashSlot.slot.addEventListener('click', () => {
+      if (this.game.state === 'playing') this.game.player.tryDash();
+    });
     this.abilitySlots = this.game.abilities.slots.map((s, i) => {
-      return this._makeAbilitySlot(ab, s.def.icon, i === 0 ? 'Q' : 'E', false);
+      const ui = this._makeAbilitySlot(ab, s.def.icon, i === 0 ? 'Q' : 'E', false);
+      ui.slot.addEventListener('click', () => {
+        if (this.game.state === 'playing') this.game.abilities.cast(i);
+      });
+      return ui;
     });
 
     // build bar
@@ -108,6 +123,9 @@ export class HUD {
       el('div', 'bs-icon', slot, d.icon);
       el('div', 'bs-name', slot, d.name);
       const cost = el('div', 'bs-cost', slot, `🪙${d.cost}`);
+      slot.addEventListener('click', () => {
+        if (this.game.state === 'playing' && this.game.build.active) this.game.build.select(i);
+      });
       return { slot, cost, def: d };
     });
     this.buildHint = el('div', '', r,
@@ -201,6 +219,7 @@ export class HUD {
     const med = inv.count('medkit');
     const gren = inv.count('grenade');
     this.quickChip.innerHTML = `<b>F</b> 🩹×${med} &nbsp;·&nbsp; <b>G</b> 🧨×${gren}`;
+    this.game.touch?.refreshCounts();
   }
 
   damageFlash() {

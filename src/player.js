@@ -96,7 +96,7 @@ export class Player {
   tryDash() {
     if (this.dashCooldown > 0 || this.dashTimer > 0 || this.dead) return;
     const input = this.game.input;
-    const dir = this._inputDirection(input);
+    const dir = input.getMoveVector(this._moveDir);
     if (dir.lengthSq() < 0.01) {
       // dash toward aim if not moving
       dir.set(Math.sin(this.aimAngle), 0, Math.cos(this.aimAngle));
@@ -116,16 +116,6 @@ export class Player {
       m.transparent = on;
       m.opacity = on ? 0.25 : 1;
     }
-  }
-
-  _inputDirection(input) {
-    this._moveDir.set(0, 0, 0);
-    // camera looks toward -Z offset; screen-up equals world -Z
-    if (input.key('KeyW') || input.key('ArrowUp')) this._moveDir.z -= 1;
-    if (input.key('KeyS') || input.key('ArrowDown')) this._moveDir.z += 1;
-    if (input.key('KeyA') || input.key('ArrowLeft')) this._moveDir.x -= 1;
-    if (input.key('KeyD') || input.key('ArrowRight')) this._moveDir.x += 1;
-    return this._moveDir;
   }
 
   getMuzzle() {
@@ -172,10 +162,10 @@ export class Player {
         0, 0.5, 0, 0x9adfff, 0.3, 0
       );
     } else {
-      const dir = this._inputDirection(input);
-      this.moving = dir.lengthSq() > 0.01;
+      const dir = input.getMoveVector(this._moveDir);
+      this.moving = dir.lengthSq() > 0.02;
       if (this.moving) {
-        dir.normalize();
+        // dir magnitude is <= 1; touch sticks give analog speed control
         let spd = this.speed * this.mods.moveSpeed;
         if (this.buffs.adrenaline > 0) spd *= 1.3;
         vx = dir.x * spd;
@@ -221,7 +211,7 @@ export class Player {
     }
 
     // ---- shooting ----
-    if (input.mouseDown && !this.game.build.active && this.game.state === 'playing') {
+    if (input.isFiring() && !this.game.build.active && this.game.state === 'playing') {
       const muzzle = this.getMuzzle();
       const dir = mw ? new THREE.Vector3(mw.x - pos.x, 0, mw.z - pos.z).normalize() : this.getAimDir();
       this.game.weapons.tryFire(muzzle, dir);
